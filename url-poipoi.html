@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#1e96c8">
+<title>URLぽいぽい</title>
+<style>
+  :root{
+    --bg: #dde7ec;
+    --shell-bg: #eef4f8;
+    --primary: #1e96c8;
+    --primary-dark2: #137aa3;
+    --primary-light: #e3f3fa;
+    --card: #ffffff;
+    --text: #2b3a42;
+    --text-sub: #7c8a92;
+    --border: #dde6ea;
+    --danger: #e0566b;
+    --danger-light: #fbe9ec;
+    --radius-lg: 18px;
+    --radius-md: 12px;
+    --radius-sm: 8px;
+    --shadow-card: 0 2px 10px rgba(30,60,80,0.07);
+    --shadow-pop: 0 8px 30px rgba(20,40,55,0.18);
+  }
+  *{ box-sizing: border-box; }
+  body{
+    margin:0;
+    background: var(--bg);
+    font-family: "Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app-shell{
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100vh;
+    background: var(--shell-bg);
+    box-shadow: 0 0 40px rgba(20,40,55,0.12);
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--card);
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding: 14px 16px;
+    box-shadow: 0 1px 0 var(--border);
+  }
+  .logo-mark{
+    width:38px; height:38px; flex:none;
+    border-radius: 11px;
+    background: linear-gradient(135deg, var(--primary), #58c4e8);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .topbar-text{ flex:1; min-width:0; }
+  .topbar-text h1{
+    font-size: 17px; margin:0; font-weight:800; letter-spacing:.02em;
+  }
+  .topbar-text p{
+    font-size: 11px; margin:1px 0 0; color: var(--text-sub);
+  }
+  .icon-btn{
+    flex:none;
+    width:36px; height:36px;
+    border-radius: 10px;
+    border:none;
+    background: var(--primary-light);
+    color: var(--primary-dark2);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+  }
+  .icon-btn:active{ transform: scale(.94); }
+
+  /* ---------- sync status ---------- */
+  .sync-row{
+    margin: 12px 16px 0;
+    display:flex; align-items:center; gap:8px;
+    font-size: 12px; color: var(--text-sub);
+    cursor:pointer;
+  }
+  .dot{ width:8px; height:8px; border-radius:50%; background:#b9c4ca; flex:none; }
+  .dot.ok{ background:#36b37e; }
+  .dot.wait{ background:#f2a93b; }
+  .dot.err{ background:var(--danger); }
+
+  main{ flex:1; padding: 10px 16px 90px; }
+
+  /* ---------- cards ---------- */
+  .card{
+    background: var(--card);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    padding: 16px;
+    margin-top: 14px;
+  }
+  .card-head{
+    display:flex; align-items:center; gap:6px; margin-bottom:10px;
+  }
+  .card-head h2{ font-size:14px; margin:0; font-weight:800; }
+  .help-dot{
+    width:16px; height:16px; border-radius:50%;
+    background: var(--border); color:#fff;
+    font-size:10px; font-weight:700;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; flex:none; border:none;
+  }
+  .help-text{
+    display:none;
+    font-size:12px; color: var(--text-sub);
+    background: var(--primary-light);
+    border-radius: var(--radius-sm);
+    padding:10px 12px;
+    margin: -2px 0 12px;
+    line-height:1.6;
+  }
+  .help-text.open{ display:block; }
+
+  .field{ margin-bottom: 10px; }
+  .field input{
+    width:100%;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    font-size: 14px;
+    background: #fbfdfe;
+    color: var(--text);
+  }
+  .field input:focus{ outline:none; border-color: var(--primary); background:#fff; }
+  .field-error{ color: var(--danger); font-size:11px; margin: 4px 2px 0; display:none; }
+  .field-error.show{ display:block; }
+
+  .btn{
+    appearance:none; border:none; cursor:pointer;
+    border-radius: 999px;
+    font-weight:800; font-size:14px;
+    padding: 12px 18px;
+  }
+  .btn:active{ transform: scale(.97); }
+  .btn-primary{ background: var(--primary); color:#fff; width:100%; }
+  .btn-ghost{ background: var(--primary-light); color: var(--primary-dark2); }
+  .btn-danger{ background: var(--danger); color:#fff; }
+  .btn-flat{ background:none; color: var(--text-sub); font-weight:700; }
+
+  /* ---------- list ---------- */
+  .list-head{
+    display:flex; align-items:center; justify-content:space-between;
+    margin: 18px 2px 8px;
+  }
+  .list-head h2{ font-size:14px; margin:0; font-weight:800; }
+  .list-head .count{ color: var(--text-sub); font-weight:600; }
+  .bulk-bar{
+    display:none;
+    align-items:center; justify-content:space-between;
+    background:#fff; border-radius: var(--radius-md);
+    padding: 8px 8px 8px 14px; margin-bottom:8px;
+    box-shadow: var(--shadow-card);
+    font-size:13px;
+  }
+  .bulk-bar.show{ display:flex; }
+  .bulk-bar .left{ color: var(--text-sub); font-weight:700; }
+  .bulk-bar .right{ display:flex; gap:6px; }
+
+  .url-card{
+    background: var(--card);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
+    padding: 12px;
+    margin-bottom: 10px;
+    display:flex; align-items:flex-start; gap:10px;
+  }
+  .chk{
+    width:20px; height:20px; flex:none; margin-top:4px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; background:#fff;
+  }
+  .chk.checked{ background: var(--primary); border-color: var(--primary); }
+  .chk svg{ width:12px; height:12px; display:none; }
+  .chk.checked svg{ display:block; }
+
+  .url-body{ flex:1; min-width:0; }
+  .url-title{
+    font-size:14px; font-weight:800; margin:0 0 2px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .url-link{
+    font-size:12px; color: var(--primary-dark2); text-decoration:none;
+    display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .url-actions{ display:flex; gap:6px; margin-top:8px; }
+  .mini-btn{
+    width:28px; height:28px; border-radius:8px; border:none;
+    background: var(--primary-light); color: var(--primary-dark2);
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+  }
+  .mini-btn.danger{ background: var(--danger-light); color: var(--danger); }
+  .mini-btn:active{ transform: scale(.92); }
+
+  .empty-state{
+    text-align:center; padding: 40px 10px; color: var(--text-sub);
+  }
+  .empty-state svg{ width:46px; height:46px; opacity:.5; margin-bottom:10px; }
+  .empty-state p{ margin:0; font-size:13px; line-height:1.7; }
+
+  /* ---------- modal ---------- */
+  .overlay{
+    display:none;
+    position: fixed; inset:0; z-index:50;
+    background: rgba(20,30,40,.45);
+    align-items:flex-end; justify-content:center;
+  }
+  .overlay.show{ display:flex; }
+  .modal{
+    width:100%; max-width:480px;
+    background: var(--shell-bg);
+    border-radius: 20px 20px 0 0;
+    padding: 18px 16px calc(20px + env(safe-area-inset-bottom));
+    box-shadow: var(--shadow-pop);
+    max-height: 85vh; overflow-y:auto;
+  }
+  .modal-head{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom: 12px;
+  }
+  .modal-head h3{ font-size:16px; margin:0; font-weight:800; }
+  .modal-actions{ display:flex; gap:8px; margin-top:14px; }
+  .modal-actions .btn{ flex:1; }
+
+  .toast{
+    position: fixed; left:50%; bottom: 24px; transform: translateX(-50%);
+    background: rgba(30,45,55,.92); color:#fff; font-size:13px;
+    padding: 10px 18px; border-radius: 999px; z-index:99;
+    opacity:0; pointer-events:none; transition: opacity .2s;
+  }
+  .toast.show{ opacity:1; }
+
+  .banner{
+    margin-top:12px; font-size:11.5px; line-height:1.6;
+    background:#fff7e0; color:#8a6d1f; border-radius: var(--radius-sm);
+    padding:10px 12px;
+  }
+  .small-note{ font-size:11px; color:var(--text-sub); margin-top:8px; line-height:1.6; }
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+  <header class="topbar">
+    <div class="logo-mark">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M9 12a3 3 0 0 1 3-3h3a4 4 0 1 1 0 8h-1.5" stroke="#fff" stroke-width="2.1" stroke-linecap="round"/><path d="M15 12a3 3 0 0 1-3 3H9a4 4 0 1 1 0-8h1.5" stroke="#fff" stroke-width="2.1" stroke-linecap="round"/></svg>
+    </div>
+    <div class="topbar-text">
+      <h1>URLぽいぽい</h1>
+      <p>かんたんURL保存・同期ツール</p>
+    </div>
+    <button class="icon-btn" id="settingsBtn" aria-label="設定">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/><path d="M19.4 13a7.97 7.97 0 0 0 0-2l2-1.4-2-3.4-2.3.8a8 8 0 0 0-1.7-1L15 3h-4l-.4 2a8 8 0 0 0-1.7 1l-2.3-.8-2 3.4L6.6 11a7.97 7.97 0 0 0 0 2l-2 1.4 2 3.4 2.3-.8a8 8 0 0 0 1.7 1L10 21h4l.4-2a8 8 0 0 0 1.7-1l2.3.8 2-3.4-2-1.4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+    </button>
+  </header>
+
+  <div class="sync-row" id="syncRow">
+    <span class="dot" id="syncDot"></span>
+    <span id="syncLabel">読み込み中…</span>
+  </div>
+
+  <main>
+    <!-- 追加カード -->
+    <section class="card">
+      <div class="card-head">
+        <h2>URLを追加</h2>
+        <button class="help-dot" data-help="addHelp">?</button>
+      </div>
+      <div class="help-text" id="addHelp">
+        保存したいページのURLを入力してください。タイトルを省略すると、URLのドメイン名が自動的にタイトルになります。
+      </div>
+
+      <div class="field">
+        <input type="text" id="inputUrl" placeholder="https://example.com" inputmode="url" autocapitalize="off" autocorrect="off">
+        <div class="field-error" id="urlError">URLを入力してください</div>
+      </div>
+      <div class="field">
+        <input type="text" id="inputTitle" placeholder="タイトル（省略可）">
+      </div>
+      <button class="btn btn-primary" id="addBtn">追加</button>
+    </section>
+
+    <!-- 一覧 -->
+    <div class="list-head">
+      <h2>保存したURL <span class="count" id="listCount">(0)</span></h2>
+    </div>
+
+    <div class="bulk-bar" id="bulkBar">
+      <span class="left" id="bulkLabel">0件選択中</span>
+      <div class="right">
+        <button class="btn btn-flat" id="bulkCancel">キャンセル</button>
+        <button class="btn btn-danger" id="bulkDelete" style="padding:8px 14px;font-size:12px;">削除</button>
+      </div>
+    </div>
+
+    <div id="urlList"></div>
+
+    <div class="empty-state" id="emptyState">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M9 12a3 3 0 0 1 3-3h3a4 4 0 1 1 0 8h-1.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M15 12a3 3 0 0 1-3 3H9a4 4 0 1 1 0-8h1.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <p>まだURLがありません。<br>上のフォームから追加してみましょう。</p>
+    </div>
+  </main>
+
+  <!-- 編集モーダル -->
+  <div class="overlay" id="editOverlay">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>URLを編集</h3>
+        <button class="icon-btn" id="editCloseBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="field">
+        <input type="text" id="editUrl" placeholder="https://example.com">
+      </div>
+      <div class="field">
+        <input type="text" id="editTitle" placeholder="タイトル（省略可）">
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="editCancelBtn">キャンセル</button>
+        <button class="btn btn-primary" id="editSaveBtn">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 設定モーダル -->
+  <div class="overlay" id="settingsOverlay">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>設定（複数端末で同期）</h3>
+        <button class="icon-btn" id="settingsCloseBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="help-text open">
+        Firebase Realtime Database の設定情報を入力すると、スマホとPCなど複数の端末で同じURL一覧を同期できます（図書館スリップと同じ仕組みです）。未設定の場合はこの端末のブラウザだけに保存されます。
+      </div>
+
+      <div class="field"><input type="text" id="cfgApiKey" placeholder="apiKey"></div>
+      <div class="field"><input type="text" id="cfgAuthDomain" placeholder="authDomain"></div>
+      <div class="field"><input type="text" id="cfgDatabaseURL" placeholder="databaseURL（必須）"></div>
+      <div class="field"><input type="text" id="cfgProjectId" placeholder="projectId"></div>
+      <div class="field"><input type="text" id="cfgStorageBucket" placeholder="storageBucket（任意）"></div>
+      <div class="field"><input type="text" id="cfgMessagingSenderId" placeholder="messagingSenderId（任意）"></div>
+      <div class="field"><input type="text" id="cfgAppId" placeholder="appId（任意）"></div>
+
+      <div class="banner">
+        ⚠️ Realtime Database のルールを「誰でも読み書き可」のままにすると、databaseURLを知っている人なら誰でもデータを見たり書き換えたりできます。個人利用でも、推測しにくいプロジェクト名にする・ルールで制限するなどの対策をおすすめします。
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="cfgClearBtn">同期を解除</button>
+        <button class="btn btn-primary" id="cfgSaveBtn">保存して接続</button>
+      </div>
+      <p class="small-note">設定値は手元のFirebaseプロジェクトの「プロジェクトの設定」→「全般」→「マイアプリ」の構成情報からコピーできます。</p>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+/* =========================================================
+   URLぽいぽい — シンプルなURL管理ツール
+   ・Firebase Realtime Database で複数端末同期（任意）
+   ・未設定時は localStorage のみで動作
+   ========================================================= */
+
+const LS_ENTRIES = 'urlpoipoi_entries';
+const LS_CONFIG  = 'urlpoipoi_firebase_config';
+
+let mode = 'local';       // 'local' | 'firebase'
+let db = null;
+let entries = [];         // {id, url, title, createdAt}
+let selected = new Set();
+
+const $ = (id) => document.getElementById(id);
+
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function hostnameOf(url){
+  try{ return new URL(url).hostname.replace(/^www\./,''); }
+  catch(e){ return url; }
+}
+
+function normalizeUrl(raw){
+  let v = raw.trim();
+  if(!v) return null;
+  if(!/^https?:\/\//i.test(v)) v = 'https://' + v;
+  try{ new URL(v); return v; } catch(e){ return null; }
+}
+
+function toast(msg){
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._tid);
+  toast._tid = setTimeout(()=> t.classList.remove('show'), 1700);
+}
+
+/* ---------------- sync status ---------------- */
+function setSync(state, label){
+  const dot = $('syncDot');
+  dot.className = 'dot' + (state ? ' ' + state : '');
+  $('syncLabel').textContent = label;
+}
+
+/* ---------------- local storage backend ---------------- */
+function loadLocal(){
+  try{
+    const raw = localStorage.getItem(LS_ENTRIES);
+    entries = raw ? JSON.parse(raw) : [];
+  }catch(e){ entries = []; }
+  sortEntries();
+  render();
+}
+function persistLocal(){
+  localStorage.setItem(LS_ENTRIES, JSON.stringify(entries));
+}
+function sortEntries(){
+  entries.sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+}
+
+/* ---------------- firebase backend ---------------- */
+function loadFirebaseConfig(){
+  try{ return JSON.parse(localStorage.getItem(LS_CONFIG) || 'null'); }
+  catch(e){ return null; }
+}
+
+function connectFirebase(config){
+  try{
+    if(firebase.apps.length){ firebase.app().delete(); }
+  }catch(e){}
+  try{
+    setSync('wait', '接続中…');
+    firebase.initializeApp(config);
+    db = firebase.database();
+    db.ref('.info/connected').on('value', snap => {
+      if(snap.val() === true) setSync('ok', '同期中（この端末を含む全端末で共有）');
+      else setSync('wait', '接続待ち…');
+    });
+    db.ref('urls').on('value', snap => {
+      const val = snap.val() || {};
+      entries = Object.entries(val).map(([id, d]) => ({ id, ...d }));
+      sortEntries();
+      render();
+    }, err => {
+      console.error(err);
+      setSync('err', '接続エラー：設定を確認してください');
+    });
+    mode = 'firebase';
+  }catch(e){
+    console.error(e);
+    setSync('err', '設定エラー：入力内容を確認してください');
+    mode = 'local';
+    loadLocal();
+  }
+}
+
+/* ---------------- CRUD (backend-agnostic) ---------------- */
+function addEntry(url, title){
+  const data = { url, title: title || hostnameOf(url), createdAt: Date.now() };
+  if(mode === 'firebase'){
+    const key = db.ref('urls').push().key;
+    db.ref('urls/' + key).set(data);
+  } else {
+    entries.unshift({ id: 'l' + Date.now() + Math.random().toString(36).slice(2,7), ...data });
+    persistLocal();
+    render();
+  }
+}
+
+function updateEntry(id, data){
+  if(mode === 'firebase'){
+    db.ref('urls/' + id).update(data);
+  } else {
+    const e = entries.find(x => x.id === id);
+    if(e) Object.assign(e, data);
+    persistLocal();
+    render();
+  }
+}
+
+function deleteEntries(ids){
+  if(mode === 'firebase'){
+    const updates = {};
+    ids.forEach(id => updates['urls/' + id] = null);
+    db.ref().update(updates);
+  } else {
+    entries = entries.filter(e => !ids.includes(e.id));
+    persistLocal();
+    render();
+  }
+}
+
+/* ---------------- rendering ---------------- */
+function render(){
+  $('listCount').textContent = `(${entries.length})`;
+  $('emptyState').style.display = entries.length ? 'none' : 'block';
+
+  const list = $('urlList');
+  list.innerHTML = entries.map(e => `
+    <div class="url-card" data-id="${e.id}">
+      <button class="chk ${selected.has(e.id)?'checked':''}" data-action="toggle" data-id="${e.id}">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M5 12l5 5L19 8" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="url-body">
+        <p class="url-title">${escapeHtml(e.title || hostnameOf(e.url))}</p>
+        <a class="url-link" href="${escapeHtml(e.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(e.url)}</a>
+        <div class="url-actions">
+          <button class="mini-btn" data-action="copy" data-id="${e.id}" aria-label="コピー">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M5 15V6a2 2 0 0 1 2-2h9" stroke="currentColor" stroke-width="1.8"/></svg>
+          </button>
+          <button class="mini-btn" data-action="edit" data-id="${e.id}" aria-label="編集">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="mini-btn danger" data-action="delete" data-id="${e.id}" aria-label="削除">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 7h14M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m-9 0 1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+
+  updateBulkBar();
+}
+
+function updateBulkBar(){
+  // 存在しないidをクリーンアップ
+  selected = new Set([...selected].filter(id => entries.some(e => e.id === id)));
+  const n = selected.size;
+  $('bulkBar').classList.toggle('show', n > 0);
+  $('bulkLabel').textContent = `${n}件選択中`;
+}
+
+/* ---------------- events: 一覧 ---------------- */
+$('urlList').addEventListener('click', (ev) => {
+  const btn = ev.target.closest('[data-action]');
+  if(!btn) return;
+  const id = btn.dataset.id;
+  const action = btn.dataset.action;
+  const entry = entries.find(e => e.id === id);
+  if(!entry) return;
+
+  if(action === 'toggle'){
+    if(selected.has(id)) selected.delete(id); else selected.add(id);
+    render();
+  } else if(action === 'copy'){
+    copyText(entry.url);
+  } else if(action === 'edit'){
+    openEditModal(entry);
+  } else if(action === 'delete'){
+    if(confirm('このURLを削除しますか？')) deleteEntries([id]);
+  }
+});
+
+function copyText(text){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(()=> toast('コピーしました')).catch(()=> fallbackCopy(text));
+  } else {
+    fallbackCopy(text);
+  }
+}
+function fallbackCopy(text){
+  const ta = document.createElement('textarea');
+  ta.value = text; document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); toast('コピーしました'); }catch(e){ toast('コピーできませんでした'); }
+  document.body.removeChild(ta);
+}
+
+/* ---------------- 追加フォーム ---------------- */
+$('addBtn').addEventListener('click', () => {
+  const raw = $('inputUrl').value;
+  const norm = normalizeUrl(raw);
+  if(!norm){
+    $('urlError').classList.add('show');
+    return;
+  }
+  $('urlError').classList.remove('show');
+  addEntry(norm, $('inputTitle').value.trim());
+  $('inputUrl').value = '';
+  $('inputTitle').value = '';
+  toast('追加しました');
+});
+$('inputUrl').addEventListener('keydown', e => { if(e.key === 'Enter') $('addBtn').click(); });
+$('inputTitle').addEventListener('keydown', e => { if(e.key === 'Enter') $('addBtn').click(); });
+
+/* ---------------- 一括削除バー ---------------- */
+$('bulkCancel').addEventListener('click', () => { selected.clear(); render(); });
+$('bulkDelete').addEventListener('click', () => {
+  if(selected.size === 0) return;
+  if(confirm(`選択した${selected.size}件を削除しますか？`)){
+    deleteEntries([...selected]);
+    selected.clear();
+  }
+});
+
+/* ---------------- ヘルプ開閉 ---------------- */
+document.querySelectorAll('.help-dot').forEach(btn => {
+  btn.addEventListener('click', () => {
+    $(btn.dataset.help).classList.toggle('open');
+  });
+});
+
+/* ---------------- 編集モーダル ---------------- */
+let editingId = null;
+function openEditModal(entry){
+  editingId = entry.id;
+  $('editUrl').value = entry.url;
+  $('editTitle').value = entry.title || '';
+  $('editOverlay').classList.add('show');
+}
+function closeEditModal(){ $('editOverlay').classList.remove('show'); editingId = null; }
+$('editCloseBtn').addEventListener('click', closeEditModal);
+$('editCancelBtn').addEventListener('click', closeEditModal);
+$('editOverlay').addEventListener('click', e => { if(e.target.id === 'editOverlay') closeEditModal(); });
+$('editSaveBtn').addEventListener('click', () => {
+  const norm = normalizeUrl($('editUrl').value);
+  if(!norm){ toast('URLを確認してください'); return; }
+  updateEntry(editingId, { url: norm, title: $('editTitle').value.trim() || hostnameOf(norm) });
+  closeEditModal();
+  toast('保存しました');
+});
+
+/* ---------------- 設定モーダル ---------------- */
+function openSettingsModal(){
+  const cfg = loadFirebaseConfig() || {};
+  $('cfgApiKey').value = cfg.apiKey || '';
+  $('cfgAuthDomain').value = cfg.authDomain || '';
+  $('cfgDatabaseURL').value = cfg.databaseURL || '';
+  $('cfgProjectId').value = cfg.projectId || '';
+  $('cfgStorageBucket').value = cfg.storageBucket || '';
+  $('cfgMessagingSenderId').value = cfg.messagingSenderId || '';
+  $('cfgAppId').value = cfg.appId || '';
+  $('settingsOverlay').classList.add('show');
+}
+function closeSettingsModal(){ $('settingsOverlay').classList.remove('show'); }
+$('settingsBtn').addEventListener('click', openSettingsModal);
+$('syncRow').addEventListener('click', openSettingsModal);
+$('settingsCloseBtn').addEventListener('click', closeSettingsModal);
+$('settingsOverlay').addEventListener('click', e => { if(e.target.id === 'settingsOverlay') closeSettingsModal(); });
+
+$('cfgSaveBtn').addEventListener('click', () => {
+  const cfg = {
+    apiKey: $('cfgApiKey').value.trim(),
+    authDomain: $('cfgAuthDomain').value.trim(),
+    databaseURL: $('cfgDatabaseURL').value.trim(),
+    projectId: $('cfgProjectId').value.trim(),
+    storageBucket: $('cfgStorageBucket').value.trim(),
+    messagingSenderId: $('cfgMessagingSenderId').value.trim(),
+    appId: $('cfgAppId').value.trim(),
+  };
+  if(!cfg.apiKey || !cfg.databaseURL){
+    toast('apiKey と databaseURL は必須です');
+    return;
+  }
+  localStorage.setItem(LS_CONFIG, JSON.stringify(cfg));
+  connectFirebase(cfg);
+  closeSettingsModal();
+  toast('Firebaseに接続しました');
+});
+
+$('cfgClearBtn').addEventListener('click', () => {
+  if(!confirm('同期を解除して、この端末だけのローカル保存に戻しますか？\n（Firebase上のデータは削除されません）')) return;
+  localStorage.removeItem(LS_CONFIG);
+  mode = 'local';
+  if(db){ db.ref('urls').off(); db = null; }
+  setSync('', 'ローカル保存のみ（この端末だけ）');
+  loadLocal();
+  closeSettingsModal();
+  toast('ローカル保存に切り替えました');
+});
+
+/* ---------------- 初期化 ---------------- */
+(function init(){
+  const cfg = loadFirebaseConfig();
+  if(cfg && cfg.apiKey && cfg.databaseURL){
+    connectFirebase(cfg);
+  } else {
+    setSync('', 'ローカル保存のみ（設定から複数端末同期をON）');
+    loadLocal();
+  }
+})();
+</script>
+</body>
+</html>
